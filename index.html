@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>🎄 Новогодний адвент-календарь</title>
+<style>
+  :root {
+    --gold: #ffd35c;
+    --gold-dark: #e8a91c;
+    --bg1: #060a18;
+    --text: #eaf0ff;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 15% -10%, #1e2f68 0%, transparent 55%),
+      radial-gradient(circle at 90% 110%, #2a1b4d 0%, transparent 50%),
+      var(--bg1);
+    overflow-x: hidden;
+  }
+
+  /* ---------- Снег ---------- */
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+  .flake {
+    position: absolute;
+    top: -10vh;
+    color: #fff;
+    opacity: .75;
+    animation: fall linear infinite;
+    user-select: none;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-10vh) translateX(0) rotate(0deg); }
+    100% { transform: translateY(110vh) translateX(40px) rotate(360deg); }
+  }
+
+  /* ---------- Шапка ---------- */
+  .wrap {
+    position: relative;
+    z-index: 2;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 18px 60px;
+  }
+
+  header { text-align: center; margin-bottom: 26px; }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(1.7rem, 5vw, 2.8rem);
+    line-height: 1.15;
+    background: linear-gradient(180deg, #fff 0%, var(--gold) 60%, var(--gold-dark) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 18px rgba(255, 200, 60, .35));
+  }
+
+  .subtitle { margin: 0; font-size: 1rem; color: #a9b8dd; }
+
+  .today-badge {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: .92rem;
+    font-weight: 600;
+    color: var(--gold);
+    background: rgba(255, 211, 92, .1);
+    border: 1px solid rgba(255, 211, 92, .35);
+  }
+
+  /* ---------- Прогресс ---------- */
+  .progress-box { margin: 26px 0 22px; }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-size: .85rem; color: #9fb0d6; margin-bottom: 8px;
+  }
+  .progress-track {
+    height: 10px; border-radius: 999px;
+    background: rgba(255, 255, 255, .08); overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold-dark), var(--gold), #fff6cf);
+    box-shadow: 0 0 16px rgba(255, 211, 92, .7);
+    transition: width .5s ease;
+  }
+
+  /* ---------- Сетка ---------- */
+  .grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+  }
+
+  .day {
+    position: relative;
+    width: 66px;
+    height: 66px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--text);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: linear-gradient(160deg, #24325c, #141f3d);
+    cursor: pointer;
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+    transition: transform .18s ease, box-shadow .18s ease, opacity .2s ease, filter .2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Бегущий блик */
+  .day::before {
+    content: "";
+    position: absolute; inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .35) 50%, transparent 65%);
+    background-size: 250% 250%;
+    background-position: 200% 0;
+    animation: shimmer 4.5s linear infinite;
+    animation-delay: var(--delay, 0s);
+    pointer-events: none; z-index: 1; opacity: .55;
+  }
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -100% 0; }
+  }
+
+  /* Мерцающая звёздочка */
+  .day::after {
+    content: "✦";
+    position: absolute; top: 4px; left: 6px;
+    font-size: .8rem; line-height: 1;
+    color: var(--gold);
+    text-shadow: 0 0 8px var(--gold), 0 0 14px rgba(255, 211, 92, .7);
+    opacity: 0;
+    animation: sparkle 3.2s ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+    pointer-events: none; z-index: 2;
+  }
+  @keyframes sparkle {
+    0%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); }
+    50%      { opacity: 1; transform: scale(1) rotate(180deg); }
+  }
+
+  /* Мини-гирлянда на карточке дня */
+  .day .mini-garland {
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 4px;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .day .mini-garland i {
+    display: block;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 4px currentColor;
+    animation: miniBlink 1.4s ease-in-out infinite;
+  }
+  .day .mini-garland i:nth-child(2) { animation-delay: .35s; }
+  .day .mini-garland i:nth-child(3) { animation-delay: .7s; }
+
+  @keyframes miniBlink {
+    0%, 100% { opacity: .25; transform: scale(.8); }
+    50%      { opacity: 1;  transform: scale(1.3); }
+  }
+
+  .day .num, .day .badge { position: relative; z-index: 3; }
+  .day .badge {
+    position: absolute; right: 5px; bottom: 4px;
+    font-size: .72rem; line-height: 1; opacity: .9;
+  }
+
+  /* Статусы */
+  .day.locked { opacity: .42; cursor: not-allowed; filter: grayscale(.65); }
+  .day.locked::before { opacity: .2; }
+  .day.locked::after  { display: none; }
+  .day.locked .mini-garland { opacity: .3; }
+
+  .day.missed {
+    opacity: .5; cursor: not-allowed;
+    background: linear-gradient(160deg, #3a2338, #231425);
+    border-color: rgba(255, 120, 120, .18);
+    color: #ff9f9f;
+  }
+  .day.missed::before { opacity: .15; }
+  .day.missed::after  { color: #ff8080; text-shadow: 0 0 6px #ff8080; }
+
+  .day.available {
+    color: #40270a;
+    background: linear-gradient(160deg, #ffe9a3, var(--gold) 45%, var(--gold-dark));
+    border-color: rgba(255, 255, 255, .6);
+    box-shadow: 0 0 0 2px rgba(255, 211, 92, .35), 0 0 24px rgba(255, 200, 60, .55);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  .day.available::after {
+    color: #fff;
+    text-shadow: 0 0 10px #fff, 0 0 18px var(--gold);
+  }
+  .day.available:hover {
+    transform: translateY(-5px) scale(1.06);
+    box-shadow: 0 0 0 2px rgba(255, 211, 92, .6), 0 12px 30px rgba(255, 190, 40, .55);
+  }
+  .day.available:active { transform: scale(.97); }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(255, 211, 92, .3), 0 0 18px rgba(255, 200, 60, .45); }
+    50%      { box-shadow: 0 0 0 3px rgba(255, 211, 92, .55), 0 0 32px rgba(255, 200, 60, .8); }
+  }
+
+  .day.opened {
+    background: linear-gradient(160deg, #2f8a74, #1b5849);
+    border-color: rgba(140, 255, 210, .35);
+    color: #eafff8;
+  }
+  .day.opened::after { color: #b8ffe8; text-shadow: 0 0 8px #b8ffe8; }
+  .day.opened:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+  }
+
+  /* ---------- Подвал ---------- */
+  footer {
+    margin-top: 38px; text-align: center;
+    font-size: .82rem; color: #7f90b8;
+  }
+  footer button {
+    margin: 12px 5px 0; padding: 8px 14px;
+    font-family: inherit; font-size: .8rem;
+    color: #9fb0d6;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 999px; cursor: pointer; transition: .2s;
+  }
+  footer button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+
+  /* ---------- Модальное окно ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(3, 6, 16, .78);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+
+  .modal {
+    position: relative;
+    width: 100%; max-width: 520px;
+    padding: 56px 28px 28px;
+    text-align: center;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 211, 92, .35);
+    background: linear-gradient(160deg, #1e2c55 0%, #101a33 100%);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .08);
+    transform: translateY(24px) scale(.94);
+    transition: transform .3s cubic-bezier(.2, .9, .3, 1.3);
+    overflow: hidden;
+  }
+  .overlay.show .modal { transform: translateY(0) scale(1); }
+
+  /* 🎇 ГИРЛЯНДА В МОДАЛЬНОМ ОКНЕ */
+  .modal-garland {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 46px;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .modal-garland .wire {
+    position: absolute;
+    top: 10px;
+    left: 8%; right: 8%;
+    height: 14px;
+    border-bottom: 1.5px solid rgba(255, 255, 255, .16);
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  }
+
+  .modal-garland .bulb {
+    position: absolute;
+    width: 10px;
+    height: 12px;
+    margin-left: -5px;
+    border-radius: 50% 50% 45% 45% / 40% 40% 60% 60%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor, 0 0 16px currentColor, 0 0 22px currentColor;
+    animation: bulbBlink 1.8s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.13s);
+    transform-origin: center top;
+  }
+
+  .modal-garland .bulb::before {
+    content: "";
+    position: absolute;
+    top: -3px; left: 50%;
+    transform: translateX(-50%);
+    width: 4px; height: 4px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, .45);
+  }
+
+  @keyframes bulbBlink {
+    0%, 100% { opacity: .3; filter: brightness(.55); }
+    50%      { opacity: 1; filter: brightness(1.6); }
+  }
+
+  .modal .close {
+    position: absolute;
+    top: 10px; right: 12px;
+    width: 34px; height: 34px;
+    border: none; border-radius: 50%;
+    background: rgba(20, 30, 60, .85);
+    color: #cdd8f2;
+    font-size: 1.1rem;
+    cursor: pointer; transition: .2s;
+    z-index: 6;
+  }
+  .modal .close:hover { background: rgba(255, 90, 90, .5); color: #fff; }
+
+  .modal .day-label {
+    display: inline-block;
+    padding: 5px 16px; border-radius: 999px;
+    font-size: .78rem; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: #1c1200;
+    background: linear-gradient(90deg, var(--gold-dark), var(--gold));
+    margin-bottom: 18px;
+  }
+
+  .modal .tree { font-size: 2.6rem; line-height: 1; margin-bottom: 6px; }
+
+  .modal .task {
+    margin: 0;
+    font-size: clamp(1.05rem, 3.4vw, 1.3rem);
+    line-height: 1.55;
+    color: #f3f7ff;
+  }
+
+  .modal .hint { margin: 22px 0 0; font-size: .82rem; color: #8fa0c8; }
+
+  /* ---------- Уведомление ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 34px; z-index: 200;
+    transform: translate(-50%, 30px);
+    padding: 13px 22px; border-radius: 14px;
+    font-size: .9rem; font-weight: 600; color: #fff;
+    background: rgba(30, 42, 78, .96);
+    border: 1px solid rgba(255, 211, 92, .4);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .6);
+    opacity: 0; pointer-events: none;
+    transition: .3s ease;
+    max-width: calc(100% - 40px);
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 480px) {
+    .grid { gap: 9px; }
+    .day { width: 56px; height: 56px; font-size: 1.15rem; border-radius: 13px; }
+    .wrap { padding-top: 26px; }
+    .modal { padding-top: 48px; }
+    .modal-garland .bulb { width: 8px; height: 10px; margin-left: -4px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="snow"></div>
+
+<div class="wrap">
+  <header>
+    <h1>🎄 Новогодний адвент-календарь 🎁</h1>
+    <p class="subtitle">25 дней — 25 маленьких новогодних чудес</p>
+    <div class="today-badge" id="todayBadge">…</div>
+  </header>
+
+  <div class="progress-box">
+    <div class="progress-label">
+      <span>Открыто заданий</span>
+      <span id="progressText">0 / 25</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <div>Каждое задание открывается только в свой день ✨</div>
+    <button id="resetBtn" type="button">♻️ Сбросить прогресс</button>
+  </footer>
+</div>
+
+<!-- Модальное окно -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTask">
+    <div class="modal-garland" id="modalGarland" aria-hidden="true"></div>
+    <button class="close" id="closeBtn" type="button" aria-label="Закрыть">✕</button>
+    <div class="tree">🎄</div>
+    <div class="day-label" id="modalDay">День 1</div>
+    <p class="task" id="modalTask"></p>
+    <p class="hint">Выполни задание и возвращайся завтра за новым! ❄️</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   1. ЗАДАНИЯ
+   ========================================================= */
+const TASKS = [
+  "❄️ Креативная снежинка: вырезаем из бумаги необычную снежинку и украшаем ею своё рабочее место.",
+  "🧸 Офисный талисман: придумайте и сделайте из подручных материалов (бумага, скрепки, стикеры) талисман нашего отделения на следующий год.",
+  "🤝 Общая цель: соберите вместе 50 «спасибо» на специальной доске за время челленджа (пы.сы. каждый раз, когда вам скажут «спасибо», вы клеите на ватман снежинки из заготовленных).",
+  "✍️ Напиши четверостишие: сочините короткое смешное стихотворение про свою работу, коллегу или компанию.",
+  "📸 Самое смешное новогоднее фото: сделайте забавное постановочное фото с коллегами в офисе.",
+  "🎅 Тайный Санта: вытяните имя коллеги и анонимно подарите ему небольшой подарок на вашем праздновании НГ с коллегами.",
+  "😂 Создание мема: сделайте мем на основе офисной ситуации или смешной фотографии коллеги.",
+  "🎄 Украшение кабинета: соберите разные украшения с коллегами и сделайте самый креативный уголок лаборантской.",
+  "🎬 Новогодний фильм по эмодзи: зашифруйте название известного новогоднего фильма с помощью эмодзи и опубликуйте в чате — остальные угадывают.",
+  "🖍️ Командный комикс: на большом листе ватмана нарисуйте комикс про типичный рабочий день в декабре.",
+  "🌿 Альтернативная ёлка: украсьте самое необычное \"дерево\" в офисе — например, большой фикус или вешалку для одежды.",
+  "📚 \"Ёлка\" из книг/канцтоваров: постройте на своём столе небольшую ёлочку из рабочих предметов.",
+  "❓ Офисный квиз: пройдите онлайн-викторину с фактами о коллегах, чтобы угадать, о ком идёт речь.",
+  "🗣️ \"Две правды, одна ложь\": расскажите три факта о себе — два правдивых и один ложный, а остальные пусть угадают ложь.",
+  "📦 Сбор \"капсулы времени\": напишите на листочке пожелание коллегам или себе на следующий год и запечатайте в коробку до следующего года.",
+  "🎲 Настольные игры: принесите и выделите час в обеденный перерыв для совместной игры в настолку.",
+  "🗺️ Карта офиса: нарисуйте шуточную карту колледжа, отметив \"места силы\" (кофемашина и т.п.) и \"бермудские треугольники\" (где вечно всё теряется и т.п.).",
+  "👶 \"Угадай, кто на детском фото\": принесите своё детское новогоднее фото и попробуйте угадать, кто есть кто.",
+  "🏠 Лучшее домашнее новогоднее место: пришлите фото своего украшенного к Новому году дома.",
+  "🎵 Виртуальная \"Угадай мелодию\": запишите в голосовом первые секунды новогодних песен, а коллеги угадывают название в общем чате.",
+  "🍳 Кулинарный онлайн-марафон: поделись в чате фотографией своего обеда или приготовленного блюда.",
+  "🪟 \"Мой вид из окна\": поделитесь фотографией зимнего вида из своего окна.",
+  "🐾 Самый нарядный питомец: пришлите фото своего домашнего (и не очень) животного в новогоднем костюмчике.",
+  "🗺️ \"Карта желаний\" онлайн: создайте общую карту желаний (картинками) на следующий год в Яндекс Досках (или другом сервисе).",
+  "🏆 Итоги года: отметьте Новый год с коллегами и кучей вкуснющей еды!"
+];
+
+const DAYS = TASKS.length;
+const MONTH = 11;
+const STORAGE_KEY = "ny-advent-opened";
+
+/* =========================================================
+   2. СОСТОЯНИЕ
+   ========================================================= */
+let opened = new Set();
+try {
+  opened = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+} catch (e) { opened = new Set(); }
+
+const grid         = document.getElementById("grid");
+const overlay      = document.getElementById("overlay");
+const modalDay     = document.getElementById("modalDay");
+const modalTask    = document.getElementById("modalTask");
+const closeBtn     = document.getElementById("closeBtn");
+const toastEl      = document.getElementById("toast");
+const progressFill = document.getElementById("progressFill");
+const progressText = document.getElementById("progressText");
+const todayBadge   = document.getElementById("todayBadge");
+
+/* =========================================================
+   3. ЛОГИКА ДАТ
+   ========================================================= */
+function now() { return new Date(); }
+
+function getStatus(day) {
+  const d = now();
+  if (opened.has(day)) return "opened";
+  if (d.getMonth() !== MONTH) return "locked";
+  if (day === d.getDate()) return "available";
+  if (day < d.getDate())   return "missed";
+  return "locked";
+}
+
+/* =========================================================
+   4. ОТРИСОВКА
+   ========================================================= */
+function render() {
+  grid.innerHTML = "";
+
+  for (let day = 1; day <= DAYS; day++) {
+    const status = getStatus(day);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "day " + status;
+    btn.dataset.day = day;
+    btn.setAttribute("aria-label", `День ${day} — ${statusText(status)}`);
+
+    btn.style.setProperty("--delay", ((day % 6) * 0.4).toFixed(1) + "s");
+
+    let badge = "";
+    if (status === "locked")    badge = "🔒";
+    if (status === "missed")    badge = "💤";
+    if (status === "opened")    badge = "✓";
+    if (status === "available") badge = "🎁";
+
+    btn.innerHTML =
+      `<span class="mini-garland"><i></i><i></i><i></i></span>` +
+      `<span class="num">${day}</span>` +
+      `<span class="badge">${badge}</span>`;
+
+    btn.addEventListener("click", () => handleClick(day, status));
+    grid.appendChild(btn);
+  }
+
+  updateProgress();
+  updateTodayBadge();
+}
+
+function statusText(status) {
+  return {
+    opened:    "задание уже открыто",
+    available: "доступно сегодня!",
+    locked:    "закрыто до этого дня",
+    missed:    "день уже прошёл"
+  }[status];
+}
+
+function updateProgress() {
+  const count = opened.size;
+  progressText.textContent = `${count} / ${DAYS}`;
+  progressFill.style.width = (count / DAYS * 100) + "%";
+}
+
+function updateTodayBadge() {
+  const d = now();
+  if (d.getMonth() !== MONTH) {
+    todayBadge.textContent = "❄️ Календарь откроется 1 декабря";
+    return;
+  }
+  if (d.getDate() > DAYS) {
+    todayBadge.textContent = `🎉 Адвент завершён — все ${DAYS} дней прошли!`;
+    return;
+  }
+  todayBadge.textContent = `📅 Сегодня ${d.getDate()} декабря — открой свой день!`;
+}
+
+/* =========================================================
+   5. КЛИК
+   ========================================================= */
+function handleClick(day, status) {
+  if (status === "locked") {
+    const d = now();
+    if (d.getMonth() !== MONTH) {
+      showToast("🎄 Календарь начнётся 1 декабря. Немного терпения!");
+    } else {
+      showToast(`🔒 Этот день откроется только ${day} декабря`);
+    }
+    return;
+  }
+  if (status === "missed") {
+    showToast("💤 Этот день уже прошёл. Но не грусти — впереди ещё много заданий!");
+    return;
+  }
+  openModal(day);
+}
+
+/* =========================================================
+   6. МОДАЛЬНОЕ ОКНО
+   ========================================================= */
+function openModal(day) {
+  modalDay.textContent = `День ${day}`;
+  modalTask.textContent = TASKS[day - 1];
+
+  overlay.classList.add("show");
+  document.body.style.overflow = "hidden";
+
+  if (!opened.has(day)) {
+    opened.add(day);
+    save();
+    render();
+  }
+}
+
+function closeModal() {
+  overlay.classList.remove("show");
+  document.body.style.overflow = "";
+}
+
+closeBtn.addEventListener("click", closeModal);
+overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+/* =========================================================
+   7. УВЕДОМЛЕНИЯ
+   ========================================================= */
+let toastTimer = null;
+function showToast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+}
+
+/* =========================================================
+   8. СОХРАНЕНИЕ
+   ========================================================= */
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...opened])); } catch (e) {}
+}
+
+/* =========================================================
+   9. КНОПКА СБРОСА
+   ========================================================= */
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (confirm("Сбросить весь прогресс календаря?")) {
+    opened.clear();
+    save();
+    render();
+    showToast("♻️ Прогресс сброшен");
+  }
+});
+
+/* =========================================================
+   10. СНЕГ
+   ========================================================= */
+(function makeSnow() {
+  const box = document.getElementById("snow");
+  const symbols = ["❄", "❅", "❆", "•"];
+  const count = window.innerWidth < 600 ? 26 : 55;
+
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement("span");
+    s.className = "flake";
+    s.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    s.style.left = Math.random() * 100 + "vw";
+    s.style.fontSize = (8 + Math.random() * 16) + "px";
+    s.style.animationDuration = (7 + Math.random() * 12) + "s";
+    s.style.animationDelay = (-Math.random() * 15) + "s";
+    s.style.opacity = (0.25 + Math.random() * 0.6).toFixed(2);
+    box.appendChild(s);
+  }
+})();
+
+/* =========================================================
+   11. 🎇 ГИРЛЯНДА В МОДАЛЬНОМ ОКНЕ
+   ========================================================= */
+(function buildModalGarland() {
+  const g = document.getElementById("modalGarland");
+  if (!g) return;
+
+  const wire = document.createElement("div");
+  wire.className = "wire";
+  g.appendChild(wire);
+
+  const colors = [
+    "#ff5a5a", // красный
+    "#ffd35c", // золотой
+    "#5aff8a", // зелёный
+    "#5ab8ff", // синий
+    "#ff8aff", // розовый
+    "#ffffff"  // белый
+  ];
+  const count = 11;
+
+  for (let i = 0; i < count; i++) {
+    const xn = i / (count - 1);
+    const xPercent = 8 + xn * 84;
+    const y = 12 + 14 * 4 * xn * (1 - xn);
+
+    const b = document.createElement("span");
+    b.className = "bulb";
+    b.style.setProperty("--i", i);
+    b.style.left = xPercent + "%";
+    b.style.top = y + "px";
+    b.style.color = colors[i % colors.length];
+    g.appendChild(b);
+  }
+})();
+
+/* =========================================================
+   12. СТАРТ
+   ========================================================= */
+render();
+
+setInterval(() => {
+  const before = todayBadge.textContent;
+  updateTodayBadge();
+  if (todayBadge.textContent !== before) render();
+}, 60 * 1000);
+</script>
+</body>
+</html>
